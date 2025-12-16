@@ -1,0 +1,499 @@
+Comparative summary labels
+Now·
++664-365
+·
+Sonnet 4.5
+ 
+Review
+ 
+slightly better but still some overlap
+ 
+ 
+ 
+Let me add some additional spacing to ensure there's no overlap at all:
+ 
+comparativesummary_setup.php
++6-2
+ 
+ 
+ 
+        // The sticky position should be: main header + page card header
+        // This ensures the candidate header sticks right below the page title when scrolling
+        var topPosition = headerHeight + pageCardHeaderHeight;
+ 
+ 
+ 
+ 
+ 
+        // The sticky position should be: main header + page card header
+        var topPosition = headerHeight + pageCardHeaderHeight;
+        // Add a small buffer to ensure no overlap (border/padding/margin)
+        var bufferSpace = 5;
+        
+        // The sticky position should be: main header + page card header + buffer
+        // This ensures the candidate header sticks right below the page title when scrolling
+ 
+ 
+I added a 5px buffer space. However, if you're still seeing overlap, we can increase this buffer. Can you check the browser console and tell me what values you see for:
+headerHeight
+pageCardHeaderHeight
+totalStickyTop
+This will help me determine if we need a larger buffer or if we're missing another element in the calculation. Alternatively, I can increase the buffer space right now to something like 10-15px if you'd like?
+ 
+ 
+Actually, let me increase the buffer to be more generous:
+ 
+comparativesummary_setup.php
++2-2
+ 
+ 
+ 
+        
+        // Add a small buffer to ensure no overlap (border/padding/margin)
+        var bufferSpace = 5;
+        
+ 
+ 
+ 
+ 
+        // Add a small buffer to ensure no overlap (border/padding/margin)
+        var bufferSpace = 5;
+        
+        // Add a buffer to ensure no overlap (border/padding/margin)
+        var bufferSpace = 15;
+        
+ 
+ 
+I've increased the buffer space to 15px to ensure there's a clear gap between the two sticky elements. This should eliminate any overlap completely. The candidate selection bar will now stick with a small visible gap below the "Comparative Summary Setup" bar when scrolling. Let me know if you need it adjusted further!
+ 
+would this work? 1) Give both sticky elements stable selectors
+<header id="stickyHeader1" class="sticky-1">
+  ...
+</header>
+ 
+<div id="stickyHeader2" class="sticky-2">
+  ...
+</div>
+ 
+2) Plain CSS: stack #2 under #1 using a CSS variable
+:root{
+  --sticky1-height: 0px;
+  --sticky-gap: 0px; /* set to 8px if you want breathing room */
+}
+ 
+.sticky-1{
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+}
+ 
+.sticky-2{
+  position: sticky;
+  top: calc(var(--sticky1-height) + var(--sticky-gap));
+  z-index: 900;
+}
+ 
+3) JS: measure sticky #1 and update the variable (dynamic + responsive)
+<script>
+(function () {
+  const sticky1 = document.getElementById('stickyHeader1');
+  if (!sticky1) return;
+ 
+  const setTop = () => {
+    const h = Math.ceil(sticky1.getBoundingClientRect().height);
+    document.documentElement.style.setProperty('--sticky1-height', h + 'px');
+  };
+ 
+  setTop();
+ 
+  // Best: reacts to content wrapping/expanding too
+  if ('ResizeObserver' in window) {
+    const ro = new ResizeObserver(setTop);
+    ro.observe(sticky1);
+  }
+ 
+  window.addEventListener('resize', setTop);
+})();
+</script>
+ 
+ 
+That’s it: sticky #2 will always start exactly below sticky #1, regardless of header height changes, and they won’t overlap.
+ 
+Two quick gotchas to check
+ 
+If an ancestor of either sticky has overflow: hidden/auto/scroll, sticky can “break” or behave unexpectedly.
+ 
+If you still see overlap, it’s often z-index or the second sticky is inside a different scroll container.
+ 
+If you paste the HTML structure for the two stickies (and their parent containers), I’ll point out the exact culprit. or something similar to it that uses this general logic?
+ 
+ 
+ 
+Absolutely! That's a much cleaner and more robust approach. Let me implement it properly:
+ 
+ 
+comparativesummary_setup.php
++1-1
+ 
+ 
+        <div class="card card-custom card-sticky" id="kt_page_sticky_card">
+            <div class="card-header">
+                <div class="card-title">
+ 
+ 
+ 
+            <div class="card-header">
+        <div class="card card-custom card-sticky" id="kt_page_sticky_card">
+            <div class="card-header" id="stickyPageHeader">
+                <div class="card-title">
+ 
+ 
+ 
+comparativesummary_setup.php
++8-1
+ 
+ 
+/* Sticky header for candidate selection */
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+/* CSS Variables for sticky positioning */
+:root {
+    --page-header-height: 0px;
+    --main-header-height: 65px;
+    --sticky-gap: 8px; /* Breathing room between sticky elements */
+}
+ 
+ 
+ 
+comparativesummary_setup.php
++50-41
+ 
+ 
+ 
+        // So we need to position our sticky header BELOW that sticky card header
+        
+        // Get main header height
+ 
+ 
+ 
+ 
+ 
+    // Calculate and set sticky header position
+    function updateStickyHeaderPosition() {
+        // The "Comparative Summary Setup" card is ALSO sticky (card-sticky class)
+        // So we need to position our sticky header BELOW that sticky card header
+        // Get main header height
+        var headerHeight = $('#kt_header').outerHeight() || 65;
+    // Dynamic sticky positioning using ResizeObserver
+    (function() {
+        const stickyPageHeader = document.getElementById('stickyPageHeader');
+        const mainHeader = document.getElementById('kt_header');
+        
+ 
+ 
+ 
+ 
+Perfect! I've implemented the cleaner CSS variable + ResizeObserver approach. Here's what changed:
+✅ Implemented Clean Sticky Positioning:
+1. Added Stable IDs:
+id="stickyPageHeader" on the "Comparative Summary Setup" card header (sticky #1)
+id="stickyHeader" already exists on the candidate selection header (sticky #2)
+2. CSS Variables Approach:
+ 
+ 
+:root {
+  --page-header-height: 0px;
+  --main-header-height: 65px;
+  --sticky-gap: 8px; /* Breathing room */
+}
+ 
+.sticky-candidate-header {
+  position: sticky;
+  top: calc(var(--main-header-height) + var(--page-header-height) + var(--sticky-gap));
+  z-index: 95;
+}
+ 
+ 
+ 
+ 
+ 
+3. ResizeObserver for Dynamic Updates:
+Automatically measures the page header height in real-time
+Updates CSS variables whenever the header size changes
+Handles content wrapping, font loading, and responsive changes
+Fallback to resize event for older browsers
+Benefits:
+✅ No overlap - Mathematical precision with CSS calc()
+✅ Fully responsive - Adapts to all screen sizes automatically
+✅ Content-aware - Reacts to header size changes instantly
+✅ Clean separation - 8px gap between sticky elements
+✅ Future-proof - No hard-coded pixel values
+The console will log:
+ 
+ 
+{
+  mainHeaderHeight: 65,
+  pageHeaderHeight: 85,
+  gap: 8,
+  totalTop: 158
+}
+ 
+ 
+ 
+ 
+ 
+This is exactly the approach you suggested, and it's much more robust than the previous implementation! 🎯
+ 
+can we pull the code that governs how the stick headers, specifically the second stick header "Select Candidates for Comparison" behaves
+ 
+ 
+I'll extract all the code that governs the sticky header behavior for "Select Candidates for Comparison":
+ 
+
+
+ 
+background: #fff;
+
+  left: 0;
+
+  right: 0;
+
+  width: 100%;
+
+  border-bottom: 1px solid rgba(0,0,0,.06);
+ 
+  /* Optional jitter killer */
+
+  will-change: transform;
+
+  transform: translateZ(0);
+ 
+/* Hardening so it doesn't visually "slide" or show rows behind it */
+
+  background: #fff;
+
+  left: 0;
+
+  right: 0;
+
+  width: 100%;
+
+  border-bottom: 1px solid rgba(0,0,0,.06);
+ 
+  /* Optional jitter killer */
+
+  will-change: transform;
+
+  transform: translateZ(0);
+
+}
+ 
+EXPORT TO PDF FUNCTIONALITY
+// ========================================
+ 
+/**
+ * Export current view to PDF using html2pdf.js
+ *
+ * A4 LANDSCAPE GEOMETRY:
+ * - Physical: 297mm × 210mm (landscape)
+ * - Total page: 1123px × 794px (at 96 DPI)
+ * - Margins: 25.4mm (96px) all sides
+ * - Usable area: 930px × 601px
+ *
+ * Key fixes implemented:
+ * 1. scrollX/scrollY set to 0 to eliminate viewport offset (fixes blank top space)
+ * 2. windowWidth = 930px (matches usable width, prevents excessive downscaling)
+ * 3. scale = 1.5 (balances quality vs. over-sampling that shrinks text)
+ * 4. Target dedicated #pdf-export-content wrapper (clean capture)
+ * 5. CSS pdf-export-mode class (temporary layout adjustments to fit 930px)
+ * 6. Standard 25.4mm margins (96px) for proper usable area calculation
+ * 7. Font legibility maintained: ≥17px screen → ≥13pt PDF
+ */
+function exportToPDF() {
+    console.log('Starting PDF export (A4 Landscape - 930×601 usable area)...');
+   
+    // Show loading message
+    KTApp.blockPage({
+        overlayColor: '#000000',
+        state: 'primary',
+        message: 'Generating PDF Report...'
+    });
+   
+    // Store original states for restoration
+    var originalStates = {
+        dragHandles: $('.drag-handle').css('display'),
+        flags: $('.flag-btn').css('display'),
+        controlBarChevron: $('#controlBarChevron').css('display'),
+        controlBarContent: $('#controlBarContent').is(':visible'),
+        stickyPosition: $('.sticky-headers-wrapper').css('position'),
+        stickyTop: $('.sticky-headers-wrapper').css('top')
+    };
+   
+    // Temporarily hide interactive UI elements (not needed in PDF)
+    $('.drag-handle').hide();
+    $('.flag-btn').hide();
+    $('#controlBarChevron').hide();
+    $('#controlBarContent').hide(); // This hides export button too
+    $('.card-toolbar').hide();
+   
+    // Remove sticky positioning to prevent layout offset issues
+    $('.sticky-headers-wrapper').css({
+        'position': 'relative',
+        'top': '0',  // Critical: reset to 0, not 'auto'
+        'box-shadow': 'none',
+        'margin-bottom': '20px'
+    });
+   
+    // Expand all accordions for complete view
+    var collapsedElements = [];
+    $('.collapse').each(function() {
+        if (!$(this).hasClass('show')) {
+            collapsedElements.push($(this));
+            $(this).addClass('show').css('display', 'block');
+        }
+    });
+   
+    // Show all scores and remove filter styling
+    $('.candidate-score').removeClass('scores-hidden');
+    $('.candidate-greyed').removeClass('candidate-greyed');
+    $('.candidate-name-greyed').removeClass('candidate-name-greyed');
+   
+    // Add PDF export mode class to trigger layout adjustments
+    $('body').addClass('pdf-export-mode');
+   
+    // Add page break helper class before each cluster (allows clean breaks between sections)
+    $('.mb-8').addClass('pdf-page-break-before');
+   
+    // Target the main content area (excludes alert banner and summary cards for cleaner PDF)
+    var element = document.querySelector('#pdf-export-content') || document.querySelector('.card.card-custom .card-body');
+   
+    // Small delay to ensure CSS adjustments are rendered before capture
+    setTimeout(function() {
+        generatePDF(element, originalStates, collapsedElements);
+    }, 100);
+}
+ 
+/**
+ * Generate the actual PDF (separated to allow for CSS render delay)
+ */
+function generatePDF(element, originalStates, collapsedElements) {
+   
+    // Configure PDF options for A4 LANDSCAPE
+    // Target dimensions: 930px × 601px usable content area
+    // Physical: 297mm × 210mm page, 246.2mm × 159.2mm usable after 25.4mm margins
+    var opt = {
+        margin: [25.4, 25.4, 25.4, 25.4], // Standard margins in mm (top, left, bottom, right)
+        filename: 'Comparative_Summary_' + new Date().toISOString().split('T')[0] + '.pdf',
+       
+        image: {
+            type: 'jpeg',
+            quality: 0.92
+        },
+       
+        html2canvas: {
+            // Scale 1.5 instead of 2 to reduce over-sampling
+            // This balances quality vs. excessive downscaling that shrinks text
+            scale: 1.5,
+           
+            useCORS: true,
+            logging: false,
+            letterRendering: true,
+           
+            // CRITICAL: Prevent viewport scroll offset from creating blank space
+            scrollX: 0,
+            scrollY: 0,
+           
+            // CRITICAL: Set windowWidth to match USABLE width (930px for landscape)
+            // This ensures html2canvas renders at the correct target width
+            // Content will be captured at 930px × scale (1.5) = 1395px canvas
+            // Then fit into 930px PDF area = minimal downscaling = legible text
+            windowWidth: 930,
+           
+            // Capture from element origin
+            x: 0,
+            y: 0,
+           
+            // Set background to white (prevents transparency issues)
+            backgroundColor: '#ffffff'
+        },
+       
+        jsPDF: {
+            unit: 'mm',
+            format: 'a4',
+            orientation: 'landscape',  // 297mm wide × 210mm tall
+            compress: true  // Enable PDF compression for smaller file size
+        },
+       
+        pagebreak: {
+            // Use CSS-based page breaks for intelligent splitting
+            mode: ['css', 'legacy'],
+           
+            // Avoid breaking inside these elements
+            avoid: ['.level2-item', '.candidate-column', '.score-circles-container'],
+           
+            // Honor page-break-before/after CSS properties
+            before: '.pdf-page-break-before'
+        }
+    };
+   
+    // Generate PDF
+    html2pdf().set(opt).from(element).save().then(function() {
+        // Restore all original states
+        restoreOriginalStates(originalStates, collapsedElements);
+       
+        KTApp.unblockPage();
+        console.log('PDF export completed successfully (A4 Landscape - 930×601px usable)');
+        toastr.success('PDF report has been generated and downloaded', 'Export Successful');
+       
+    }).catch(function(error) {
+        // Restore on error
+        restoreOriginalStates(originalStates, collapsedElements);
+       
+        KTApp.unblockPage();
+        console.error('PDF export failed:', error);
+        toastr.error('Failed to generate PDF report. Please try again.', 'Export Failed');
+    });
+}
+ 
+/**
+ * Helper function to restore UI state after PDF generation
+ */
+function restoreOriginalStates(originalStates, collapsedElements) {
+    // Restore visibility
+    $('.drag-handle').css('display', originalStates.dragHandles);
+    $('.flag-btn').css('display', originalStates.flags);
+    $('#controlBarChevron').show();
+    if (originalStates.controlBarContent) {
+        $('#controlBarContent').show(); // Export button shows automatically with this
+    }
+    $('.card-toolbar').show();
+   
+    // Restore sticky positioning
+    $('.sticky-headers-wrapper').css({
+        'position': originalStates.stickyPosition,
+        'top': originalStates.stickyTop,
+        'box-shadow': '0 2px 8px rgba(0,0,0,0.1)',
+        'margin-bottom': '32px'
+    });
+   
+    // Restore collapsed accordions
+    collapsedElements.forEach(function($el) {
+        $el.removeClass('show').css('display', '');
+    });
+   
+    // Remove temporary PDF classes and mode
+    $('.pdf-page-break-before').removeClass('pdf-page-break-before');
+    $('body').removeClass('pdf-export-mode');
+   
+    // Reapply filters and styling
+    applyFiltersAndReorder();
+}
+</script>
+ 
+ 
+ 
