@@ -1,0 +1,15 @@
+# Omnicor code
+
+> Reference code snippets collected for Omnicor work. Not a runnable app.
+
+A collection of code snippets kept for reference, in the file PdfFiles. It is not a runnable app and has no build or tests.
+
+## Docs
+
+- [README.md](README.md)
+- [PdfFiles](PdfFiles)
+- [AGENTS.md](AGENTS.md): how AI agents work in this repository, and the rule that every app ships with an MCP server
+
+## MCP server
+
+None yet. It arrives with the first runnable app code, as AGENTS.md says.
